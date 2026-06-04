@@ -1,0 +1,427 @@
+<!--
+  BCEHS EMR Flashcards
+  Content sourced from BCEHS Clinical Practice Guidelines (public CPG PDF).
+  Scope filtered to EMR / FR level. PCP/ACP/CCP-only material omitted.
+  This is a study aid, not a clinical reference. Always defer to current CPGs and CliniCall.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
+
+  :root{
+    --ink:#16201c;
+    --paper:#f4f0e6;
+    --paper-2:#ebe5d6;
+    --rust:#b5462c;
+    --rust-deep:#8f3520;
+    --moss:#3c6e57;
+    --moss-deep:#244a3a;
+    --gold:#c89a3c;
+    --line:#d6cdb8;
+    --shadow:rgba(36,30,20,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Spline Sans Mono',monospace;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(60,110,87,.10), transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(181,70,44,.10), transparent 45%),
+      var(--paper);
+    color:var(--ink);
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:18px 14px 60px;
+  }
+  /* faint grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{width:100%;max-width:680px;position:relative;z-index:1}
+
+  header{margin-bottom:14px}
+  .kicker{
+    font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--rust-deep);font-weight:600;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:700;font-size:30px;line-height:1.02;
+    margin:3px 0 2px;color:var(--moss-deep);
+  }
+  .sub{font-size:12px;color:#5f6b62}
+
+  /* deck chips */
+  .decks{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 6px}
+  .chip{
+    font-family:'Spline Sans Mono',monospace;font-size:12px;
+    padding:7px 12px;border:1.5px solid var(--line);border-radius:999px;
+    background:var(--paper-2);color:var(--ink);cursor:pointer;
+    transition:all .18s ease;white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--moss);transform:translateY(-1px)}
+  .chip.on{background:var(--moss-deep);color:var(--paper);border-color:var(--moss-deep)}
+  .chip .ct{opacity:.6;margin-left:5px;font-size:10px}
+  .chip.on .ct{opacity:.85}
+
+  /* progress bar */
+  .meter{
+    display:flex;align-items:center;gap:12px;margin:16px 0 10px;
+    font-size:11px;letter-spacing:.06em;color:#5f6b62;
+  }
+  .track{flex:1;height:6px;border-radius:6px;background:var(--paper-2);overflow:hidden;border:1px solid var(--line)}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,var(--moss),var(--gold));transition:width .35s ease}
+  .tally{display:flex;gap:10px}
+  .tally b{color:var(--moss-deep)}
+  .tally .miss{color:var(--rust-deep)}
+
+  /* card */
+  .stage{perspective:1600px;margin-top:6px}
+  .card{
+    position:relative;width:100%;min-height:340px;cursor:pointer;
+    transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,.2,.2,1);
+  }
+  .card.flip{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;
+    border-radius:16px;padding:30px 26px;display:flex;flex-direction:column;
+    box-shadow:0 14px 30px -14px var(--shadow), 0 2px 0 var(--line);
+    border:1.5px solid var(--line);
+  }
+  .front{
+    background:linear-gradient(165deg,#fbf8ef,var(--paper-2));
+  }
+  .back{
+    background:linear-gradient(165deg,var(--moss-deep),#1c3b2e);
+    color:var(--paper);transform:rotateY(180deg);border-color:var(--moss-deep);
+  }
+  .tag{
+    align-self:flex-start;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+    padding:4px 10px;border-radius:6px;font-weight:600;margin-bottom:18px;
+  }
+  .front .tag{background:var(--rust);color:#fff}
+  .back .tag{background:var(--gold);color:#2a2410}
+  .q{font-family:'Fraunces',serif;font-size:23px;line-height:1.28;font-weight:600;flex:1;display:flex;align-items:center}
+  .a{font-size:15px;line-height:1.55;flex:1;display:flex;align-items:center}
+  .a ul{padding-left:18px;margin:0}
+  .a li{margin:5px 0}
+  .hint{margin-top:auto;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.5}
+  .front .hint{color:var(--moss-deep)}
+  .back .hint{color:var(--paper)}
+
+  /* controls */
+  .ctrl{display:flex;gap:10px;margin-top:16px}
+  .ctrl button{
+    flex:1;font-family:'Spline Sans Mono',monospace;font-size:13px;font-weight:600;
+    padding:14px 8px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--paper-2);color:var(--ink);cursor:pointer;transition:all .15s ease;
+    letter-spacing:.04em;
+  }
+  .ctrl button:hover{transform:translateY(-2px)}
+  .ctrl .again{border-color:var(--rust);color:var(--rust-deep)}
+  .ctrl .again:hover{background:var(--rust);color:#fff}
+  .ctrl .got{border-color:var(--moss);color:var(--moss-deep)}
+  .ctrl .got:hover{background:var(--moss);color:#fff}
+  .ctrl[hidden]{display:none}
+
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;color:#5f6b62}
+  .nav button{
+    background:none;border:none;font-family:inherit;font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--moss-deep);cursor:pointer;padding:6px;
+  }
+  .nav button:hover{color:var(--rust-deep)}
+  .pos{font-variant-numeric:tabular-nums}
+
+  /* done screen */
+  .done{
+    text-align:center;padding:40px 24px;border-radius:16px;
+    background:linear-gradient(165deg,#fbf8ef,var(--paper-2));
+    border:1.5px solid var(--line);box-shadow:0 14px 30px -14px var(--shadow);
+  }
+  .done h2{font-family:'Fraunces',serif;font-size:26px;color:var(--moss-deep);margin-bottom:8px}
+  .done p{font-size:14px;color:#5f6b62;margin-bottom:6px}
+  .done .big{font-size:46px;font-family:'Fraunces',serif;color:var(--rust);margin:6px 0}
+  .done button{
+    margin-top:18px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;
+    padding:13px 28px;border-radius:12px;border:none;background:var(--moss-deep);color:var(--paper);cursor:pointer;
+  }
+  .done button.ghost{background:none;border:1.5px solid var(--line);color:var(--moss-deep);margin-left:8px}
+
+  footer{margin-top:26px;font-size:10px;color:#8a8472;text-align:center;line-height:1.6;max-width:560px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">BCEHS · Clinical Practice Guidelines</div>
+    <h1>EMR Flashcards</h1>
+    <div class="sub">Rote memorization · EMR / FR scope only</div>
+  </header>
+
+  <div class="decks" id="decks"></div>
+
+  <div class="meter">
+    <span class="pos" id="pos">0 / 0</span>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="tally">
+      <span>✓ <b id="tGot">0</b></span>
+      <span class="miss">↻ <span id="tMiss">0</span></span>
+    </div>
+  </div>
+
+  <div id="player">
+    <div class="stage">
+      <div class="card" id="card">
+        <div class="face front">
+          <span class="tag" id="fTag"></span>
+          <div class="q" id="fQ"></div>
+          <div class="hint">Tap to reveal</div>
+        </div>
+        <div class="face back">
+          <span class="tag" id="bTag">Answer</span>
+          <div class="a" id="bA"></div>
+          <div class="hint">Rate yourself below</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl" id="ctrl" hidden>
+      <button class="again" id="bAgain">↻ Again</button>
+      <button class="got" id="bGot">✓ Got it</button>
+    </div>
+
+    <div class="nav">
+      <button id="prev">‹ Prev</button>
+      <button id="shuffle">⤮ Shuffle deck</button>
+      <button id="next">Skip ›</button>
+    </div>
+  </div>
+
+  <div class="done" id="done" style="display:none">
+    <h2>Deck complete</h2>
+    <div class="big" id="score">0%</div>
+    <p id="doneMsg"></p>
+    <div>
+      <button id="redoMiss">Drill missed cards</button>
+      <button class="ghost" id="restart">Restart deck</button>
+    </div>
+  </div>
+
+  <footer>
+    Study aid built from the public BCEHS Clinical Practice Guidelines. EMR/FR scope only — supraglottic airways, IV/IO, CPAP, cardioversion and other PCP+ skills are excluded. Verify everything against current CPGs and CliniCall. Doses and thresholds change; this is for memorization practice, not a clinical reference.
+  </footer>
+</div>
+
+<script>
+const DECKS = {
+  "ASA": [
+    ["ASA (ACS) — dosage?","<b>162 mg</b> (two 81 mg chewable tablets).","ASA monograph · C01"],
+    ["ASA (ACS) — route?","<b>PO — chewed and swallowed.</b>","ASA monograph"],
+    ["ASA (ACS) — repeat dosing?","<b>Single dose</b> of 162 mg. Not repeated by EMR.","ASA monograph"],
+    ["ASA (ACS) — contraindications?","<ul><li>Hypersensitivity to ASA / drug components</li><li>Prior <b>bronchospasm or respiratory reaction</b> to ASA or NSAIDs</li><li><b>Active or recent bleeding</b> of any kind (incl. head injury, peptic ulcer)</li><li>Pediatric patients with signs of <b>viral illness</b> (Reye's syndrome risk)</li></ul>","ASA monograph"],
+    ["ASA — why avoid in kids with flu-like illness?","Risk of <b>Reye's syndrome.</b> Pediatric administration also requires CliniCall consult.","ASA monograph"],
+  ],
+  "Nitroglycerin": [
+    ["Nitroglycerin (ACS chest pain) — dosage?","<b>0.4 mg</b> per dose (spray).","NTG monograph · C01"],
+    ["Nitroglycerin — route?","<b>Sublingual.</b>","NTG monograph"],
+    ["Nitroglycerin — repeat dosing?","<b>0.4 mg SL every 3–5 minutes.</b> CliniCall consult required if no prior NTG prescription, or if <b>more than 3 doses</b> are needed.","NTG monograph"],
+    ["Nitroglycerin — the two vital-sign gates before EACH dose (EMR)?","<b>SBP must be ≥ 110 mmHg</b> AND <b>HR between 50 and 150.</b> Verify before every dose.","NTG monograph"],
+    ["Nitroglycerin — contraindications (full list)?","<ul><li>Allergy/hypersensitivity</li><li><b>Sildenafil (Viagra) / vardenafil (Levitra) within 24 h</b></li><li><b>Tadalafil (Cialis) within 48 h</b></li><li>Severe anemia</li><li>Constrictive pericarditis / tamponade</li><li>Documented <b>right-sided MI</b></li><li>Hypotension / uncorrected hypovolemia</li><li><b>SBP &lt; 110</b> (EMR/PCP)</li><li><b>HR &lt; 50 or &gt; 150</b> (EMR/PCP)</li></ul>","NTG monograph"],
+  ],
+  "Epinephrine": [
+    ["Epinephrine (anaphylaxis, adult) — dosage?","<b>0.5 mg IM.</b>","Epi monograph · E09"],
+    ["Epinephrine (anaphylaxis) — route?","<b>IM.</b>","Epi monograph"],
+    ["Epinephrine (anaphylaxis, adult) — repeat dosing?","<b>0.5 mg IM every 5 minutes; may repeat up to 3 times.</b>","Epi monograph"],
+    ["Epinephrine (anaphylaxis, pediatric) — dosage & frequency?","<b>0.01 mg/kg IM (max 0.5 mg) q5 min; repeat up to 3 times.</b>","Epi monograph"],
+    ["Epinephrine — contraindications?","<b>No absolute contraindications</b> in life-threatening anaphylaxis. Cautions: cardiovascular disease, hypertension, diabetes, hyperthyroid, cerebrovascular disease.","Epi monograph"],
+    ["Epinephrine — storage warning?","Must be stored in <b>specially marked containers, never co-mingled</b> with other meds in kits/bins — inadvertent administration can kill.","Epi monograph"],
+  ],
+  "Naloxone": [
+    ["Naloxone (opioid OD, EMR) — the escalating dose schedule?","IM every 3 min, max 4 doses:<ul><li>1st: <b>0.4 mg</b></li><li>2nd: <b>0.4 mg</b></li><li>3rd: <b>0.8 mg</b></li><li>4th: <b>2 mg</b></li></ul>CliniCall consult required before any further doses.","Naloxone monograph · J12"],
+    ["Naloxone (EMR) — route(s)?","<b>IM</b> every 3 min. (FR may also use IN via metered device. EMRs do not give IV.)","Naloxone monograph"],
+    ["Naloxone — max EMR doses before CliniCall?","<b>4 doses.</b> CliniCall consult required prior to administering further.","Naloxone monograph"],
+    ["Naloxone — what's the titration goal?","Restore <b>spontaneous respiratory effort</b> while minimizing withdrawal — breathing, not full arousal.","Naloxone monograph"],
+    ["Naloxone — contraindications?","<b>Allergy/hypersensitivity</b> to naloxone; <b>neonates</b> (never give to neonates).","Naloxone monograph"],
+    ["Naloxone — pediatric EMR dose?","<b>0.1 mg/kg (max 2 mg/dose), repeat q3 min, max 4 doses.</b> Higher relative dose is fine — children unlikely to experience withdrawal.","Naloxone monograph"],
+    ["Naloxone — key cautions on reversal & duration?","Sudden reversal may provoke <b>combativeness/withdrawal</b>. Duration is only <b>30–45 min</b> — shorter than many opioids, so watch for <b>re-sedation</b>.","Naloxone monograph"],
+  ],
+  "Salbutamol": [
+    ["Salbutamol (bronchospasm, adult) — nebulized dose & frequency?","<b>5 mg nebulized; repeat back-to-back as necessary.</b>","Salbutamol monograph · B03"],
+    ["Salbutamol (bronchospasm, adult) — MDI dose?","<b>4 × 100 mcg via MDI with spacer; repeat as required.</b>","Salbutamol monograph"],
+    ["Salbutamol — neb vs MDI: when do you prefer each?","<b>Nebules preferred</b> if no influenza-like illness. With <b>ILI / infectious respiratory conditions, MDI + spacer strongly recommended</b> (reduces aerosol spread).","Salbutamol monograph"],
+    ["Salbutamol — pediatric nebulized dose by age?","<b>&lt; 1 year: 2.5 mg.</b> <b>≥ 1 year: 5 mg.</b>","Salbutamol monograph"],
+    ["Salbutamol — contraindication?","<b>Known hypersensitivity to salbutamol.</b> (Only listed contraindication.)","Salbutamol monograph"],
+    ["Salbutamol — when do you stop for toxicity?","HR <b>&gt; 150</b> (adult) / <b>&gt; 200</b> (peds), severe tremors, or ventricular arrhythmias. Can also cause <b>paradoxical worsening</b> of distress.","Salbutamol monograph"],
+  ],
+  "Glucagon": [
+    ["Glucagon (hypoglycemia, EMR) — dosage & frequency?","<b>3 mg IN every 15 minutes PRN, max 6 mg.</b> CliniCall consult required before the 2nd dose.","Glucagon monograph · E01"],
+    ["Glucagon (EMR) — route?","<b>Intranasal (IN)</b> — sealed 3 mg nasal kit.","Glucagon monograph"],
+    ["Glucagon — when is it indicated for EMR?","Confirmed/suspected hypoglycemia where <b>mentation can't safely support oral glucose</b>, in patients <b>≥ 4 years old.</b>","Glucagon monograph"],
+    ["Glucagon — contraindications?","<ul><li><b>Under 4 years of age</b> (IN glucagon)</li><li>Hypersensitivity</li><li><b>Pheochromocytoma</b></li><li><b>Insulinoma</b></li></ul>","Glucagon monograph"],
+    ["Glucagon — why might it not work?","Only effective if <b>liver glycogen is available</b> — unreliable in starvation, malnutrition, and <b>alcohol-induced hypoglycemia.</b>","Glucagon monograph"],
+    ["Glucagon — why is pheochromocytoma a contraindication?","It can trigger <b>catecholamine release</b> → severe hypertension/tachycardia and possible intracerebral hemorrhage.","Glucagon monograph"],
+  ],
+  "Oral Glucose": [
+    ["Oral glucose — dosage & frequency?","<b>15 g PO</b> (one ~31 g tube / 32 mL pouch, or 4 tablets = 16 g). <b>Repeat at 5 min as necessary — no limit.</b>","Oral Glucose monograph · E01"],
+    ["Oral glucose — when indicated?","Known/suspected hypoglycemia in a <b>conscious patient with no risk of aspiration or choking.</b>","Oral Glucose monograph"],
+    ["Oral glucose — contraindications?","<b>None listed.</b> But beware aspiration/choking risk if LOC is altered.","Oral Glucose monograph"],
+    ["Oral glucose — what if the patient has altered consciousness?","Aspiration/choking risk. May saturate a <b>gauze swab and position between lip and gum</b> for buccal absorption. (Neonatal: 0.6 g / 1.5 mL buccally.)","Oral Glucose monograph"],
+  ],
+  "Acetaminophen": [
+    ["Acetaminophen (EMR analgesia) — dosage?","<b>500–1,000 mg PO.</b>","Acetaminophen monograph · E08"],
+    ["Acetaminophen (EMR) — route?","<b>PO only</b> at EMR scope.","Acetaminophen monograph"],
+    ["Acetaminophen — repeat dosing & 24 h max?","<b>May repeat once after 4 hours.</b> 24 h max <b>4,000 mg</b> from all sources/routes — lowered to <b>2,000 mg</b> in liver dysfunction, heavy alcohol use, or malnutrition.","Acetaminophen monograph"],
+    ["Acetaminophen — contraindications?","<ul><li>Hypersensitivity</li><li>Severe hepatic impairment / active liver disease</li><li>Acetaminophen <b>within the past 4 hours</b> (any source), or 24 h max already exceeded</li><li><b>Suspected overdose</b> (nausea, vomiting, RUQ pain)</li></ul>","Acetaminophen monograph"],
+    ["Acetaminophen — pediatric EMR dose?","<b>15 mg/kg PO, may repeat once after 4 h.</b> 24 h max 75 mg/kg or 4,000 mg.","Acetaminophen monograph"],
+    ["Acetaminophen — can it be combined with ibuprofen?","<b>Yes</b> — may be used concurrently with ibuprofen for analgesia.","Acetaminophen monograph"],
+  ],
+  "Ibuprofen": [
+    ["Ibuprofen (EMR analgesia) — dosage?","<b>300–400 mg PO.</b>","Ibuprofen monograph · E08"],
+    ["Ibuprofen (EMR) — route?","<b>PO only.</b>","Ibuprofen monograph"],
+    ["Ibuprofen — repeat dosing & 24 h max?","<b>May repeat every 4–6 hours; max 1,200 mg/day.</b>","Ibuprofen monograph"],
+    ["Ibuprofen — contraindications?","<ul><li>Hypersensitivity to ibuprofen / NSAIDs / ASA</li><li>Known/suspected <b>renal dysfunction</b> (GFR or CrCl &lt; 30)</li><li>Concern for <b>severe active bleeding</b> (trauma, ICH, GI bleed)</li><li><b>Pregnancy</b></li><li>Use of an <b>anticoagulant</b> (apixaban, rivaroxaban, warfarin, edoxaban, dabigatran)</li></ul>","Ibuprofen monograph"],
+    ["Ibuprofen — cautions?","Severe volume depletion/dehydration, <b>active cardiac emergency (MI)</b>, and anti-inflammatory use within the last 6–12 hours.","Ibuprofen monograph"],
+    ["Ibuprofen — pediatric EMR dose?","<b>10 mg/kg PO, may repeat once after 6 h; max 40 mg/kg/day.</b>","Ibuprofen monograph"],
+  ],
+  "Entonox (N₂O)": [
+    ["Entonox (EMR) — indication?","<b>Self-administered relief from moderate to severe pain</b> (extremity injuries, burns, etc.) — <b>not</b> inhalation injuries.","Nitrous Oxide monograph"],
+    ["Entonox — dosage / how given?","<b>Self-administered to effect</b> via inhalation. It's a 50/50 nitrous oxide / oxygen mix.","Nitrous Oxide monograph"],
+    ["Entonox — the CDCPAIN contraindication mnemonic?","<ul><li><b>C</b> — ability to Comply (lacking)</li><li><b>D</b> — Decompression sickness</li><li><b>C</b> — altered Consciousness</li><li><b>P</b> — Pneumothorax</li><li><b>A</b> — Air embolism</li><li><b>I</b> — Inhalation injury</li><li><b>N</b> — Nitroglycerin use within 5 min prior</li></ul>","Nitrous Oxide monograph"],
+    ["Entonox — full contraindication list?","Traumatic/spontaneous pneumothorax, air embolism or decompression sickness after recent SCUBA, bullous emphysema, gross abdominal distension, altered mental status / can't comply, inhalation injury, NTG within 5 min prior.","Nitrous Oxide monograph"],
+    ["Entonox — why does it expand gas spaces?","Its blood/gas partition coefficient is much higher than nitrogen's, so it <b>diffuses into and expands closed gas spaces</b> — the basis for most of its contraindications (pneumothorax, DCS, bowel distension).","Nitrous Oxide monograph"],
+    ["Entonox — environmental / use restrictions?","Use only in a <b>well-ventilated area</b> (run exhaust fans / open windows in the ambulance). <b>Never aboard aircraft</b> (flight crew exposure).","Nitrous Oxide monograph"],
+  ],
+  "Oxygen & Vitals": [
+    ["Oxygen target SpO₂ for paramedics/EMRs?","Lowest flow rate needed to achieve <b>SpO₂ 94%</b>. (FRs: titrate until symptoms resolve.)","A07 Oxygen Administration"],
+    ["O₂ target in known COPD or chronic CO₂ retainers?","Titrate to the patient's <b>normal/baseline saturation</b> — the 94% target may not apply.","A07 Oxygen Administration"],
+    ["Staged approach to oxygen delivery — order of devices?","Simplest first: <b>nasal cannula → face mask → bag-valve mask</b>. Try non-invasive before aggressive.","A07 Oxygen Administration"],
+    ["When should you NOT routinely give oxygen?","When the patient has <b>normal saturations and no clear clinical need</b>. Don't give it reflexively.","A07 Oxygen Administration"],
+    ["Normal blood glucose range? Threshold for hypoglycemia?","Normal <b>4.0–7.0 mmol/L</b> (slightly higher after meals). Hypoglycemia is <b>&lt; 4.0 mmol/L</b> and should be corrected.","E01 Hypoglycemia"],
+  ],
+  "CPR & Cardiac Arrest": [
+    ["High-performance CPR — compression rate?","<b>100–120 compressions per minute.</b>","PR06 High Performance CPR"],
+    ["HP-CPR — compression depth?","<b>5 cm (2 inches).</b>","PR06 High Performance CPR"],
+    ["Compression:ventilation ratio WITHOUT an advanced airway?","<b>30:2.</b>","PR06 High Performance CPR"],
+    ["Ventilation rate WITH an advanced airway in place?","One breath <b>every 6 seconds</b> (continuous compressions, no pause).","PR06 High Performance CPR"],
+    ["Maximum pause length during compressions?","<b>≤ 10 seconds.</b> Limit interruptions; pulse-check only while analyzing rhythm.","PR06 High Performance CPR"],
+    ["Ventilation volume during adult CPR?","No more than <b>500–600 mL</b> per breath.","PR06 High Performance CPR"],
+    ["The 5 principles of high-quality CPR?","<ul><li>Rate 100–120/min</li><li>Depth 5 cm</li><li>Full chest recoil</li><li>Appropriate ventilation volume (500–600 mL)</li><li>Minimally interrupted compressions (&lt;10 s)</li></ul>","PR06 High Performance CPR"],
+    ["FBAO — core management of a COMPLETE obstruction?","<b>Chest compressions.</b> If in doubt about ability to ventilate an unconscious patient, begin compressions.","E09 / Airway Obstruction"],
+    ["Conscious choking adult — what maneuver?","<b>Abdominal thrusts</b> (chest thrusts for pregnant/obese patients).","Airway Obstruction"],
+    ["Choking infant under 1 year — technique?","Alternate <b>back blows and chest thrusts</b>. No abdominal thrusts under age 1.","Airway Obstruction"],
+  ],
+  "Hemorrhage & Trauma": [
+    ["Tourniquet — where do you place it?","<b>5–8 cm above the injury</b>, or as high on the limb as possible. <b>Not over a joint.</b> Direct skin contact.","PR03 Tourniquets"],
+    ["Tourniquet — max time before CliniCall?","Should not stay on more than <b>2 hours</b>. Contact CliniCall if scene/transport may exceed this.","PR03 Tourniquets"],
+    ["Tourniquet — steps before applying one?","Identify uncontrolled bleeding → <b>one attempt at direct pressure</b> → if that fails and it's an extremity, apply tourniquet.","PR03 Tourniquets"],
+    ["Wound packing — where is it indicated, and where is it CONTRAINDICATED?","Indicated for <b>junctional areas (groin, axilla)</b> where tourniquets don't work. <b>Never pack neck, chest, or abdomen.</b>","PR04 Wound Packing"],
+    ["Wound packing — how long do you hold pressure after packing?","At least <b>3 minutes</b> of very firm direct pressure to let clotting begin.","PR04 Wound Packing"],
+    ["Pelvic binder — indications?","Major mechanism suggestive of pelvic fracture PLUS any of: <b>HR &gt;100 or SBP &lt;90</b>, pelvic pain on exam, pelvic instability, decreased LOC, or a major distracting injury.","PR02 Pelvic Binders"],
+    ["Pelvic binder — contraindications?","<b>Neck-of-femur (\"hip\") fractures</b> and <b>simple falls from standing height.</b>","PR02 Pelvic Binders"],
+    ["Pelvic binder — landmark for centring the belt?","Centre over the <b>greater trochanters</b>, in direct skin contact.","PR02 Pelvic Binders"],
+    ["Sager traction splint — what's it for?","A <b>unipolar splint</b> to align <b>femur fractures.</b>","PR50 Traction (Sager) Splinting"],
+  ],
+  "Airway (EMR scope)": [
+    ["NPA — how do you size it?","Measure <b>nostril to tragus</b> with the airway in its neutral (curved) position. Don't straighten it to measure.","PR07 Nasopharyngeal Airway"],
+    ["NPA — contraindication?","<b>Significant maxillofacial trauma</b>, particularly Le Fort fractures involving the zygoma.","PR07 Nasopharyngeal Airway"],
+    ["NPA — most common complication?","<b>Epistaxis</b> (higher risk on anticoagulants). If it bleeds but isn't obstructing, leave it in.","PR07 Nasopharyngeal Airway"],
+    ["NPA — which nostril and what angle?","Largest nostril (unless anatomy dictates otherwise); insert <b>perpendicular to the plane of the face</b>, advance straight back.","PR07 Nasopharyngeal Airway"],
+  ],
+  "Decon & Hazmat": [
+    ["The three hazmat control zones?","<b>Hot/red</b> (exclusion — chem PPE), <b>Warm/yellow</b> (decon — chem PPE), <b>Cold/green</b> (support — BCEHS works here, no chem PPE).","PR05 Patient Decontamination"],
+    ["Single most important decon step — and how much does it remove?","<b>Remove all clothing and jewelry</b> (dry decon) — removes <b>80–90%</b> of contaminants.","PR05 Patient Decontamination"],
+    ["The 'golden rule' of decontamination?","<b>No decontamination before disrobing.</b>","PR05 Patient Decontamination"],
+    ["Optimal water rinse time per person (and the mass-casualty minimum)?","<b>15 minutes</b> ideal; <b>3 minutes</b> permissible with large numbers of patients.","PR05 Patient Decontamination"],
+    ["Where must BCEHS contact CliniCall in a hazmat call?","<b>Before assessing</b> any patient from a hazmat incident or chemical exposure.","PR05 Patient Decontamination"],
+  ],
+};
+
+// ---- state ----
+let deckName = Object.keys(DECKS)[0];
+let order = [];
+let idx = 0;
+let got = 0, miss = 0;
+let missedCards = [];
+
+const $ = id => document.getElementById(id);
+
+function buildChips(){
+  const c = $('decks'); c.innerHTML='';
+  Object.keys(DECKS).forEach(name=>{
+    const b=document.createElement('button');
+    b.className='chip'+(name===deckName?' on':'');
+    b.innerHTML = name+'<span class="ct">'+DECKS[name].length+'</span>';
+    b.onclick=()=>{deckName=name;loadDeck();};
+    c.appendChild(b);
+  });
+}
+
+function loadDeck(missedOnly){
+  const cards = missedOnly ? missedCards.slice() : DECKS[deckName].map((_,i)=>i);
+  order = cards;
+  shuffle(order);
+  idx=0; got=0; miss=0; missedCards=[];
+  $('done').style.display='none';
+  $('player').style.display='';
+  buildChips();
+  render();
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+function curCard(){
+  return DECKS[deckName][ order[idx] ];
+}
+
+function render(){
+  if(idx>=order.length){ finish(); return; }
+  const [q,a,tag] = curCard();
+  $('card').classList.remove('flip');
+  $('ctrl').hidden=true;
+  $('fQ').innerHTML=q;
+  $('bA').innerHTML=a;
+  $('fTag').textContent=tag;
+  $('pos').textContent=(idx+1)+' / '+order.length;
+  $('tGot').textContent=got;
+  $('tMiss').textContent=miss;
+  $('fill').style.width = (order.length? (idx/order.length*100):0)+'%';
+}
+
+$('card').onclick=()=>{
+  const c=$('card');
+  c.classList.toggle('flip');
+  $('ctrl').hidden = !c.classList.contains('flip');
+};
+
+$('bGot').onclick=(e)=>{e.stopPropagation();got++;advance();};
+$('bAgain').onclick=(e)=>{e.stopPropagation();miss++;missedCards.push(order[idx]);advance();};
+$('next').onclick=()=>advance();
+$('prev').onclick=()=>{if(idx>0){idx--;render();}};
+$('shuffle').onclick=()=>{shuffle(order);idx=0;render();};
+
+function advance(){idx++;render();}
+
+function finish(){
+  $('player').style.display='none';
+  const total=got+miss;
+  const pct= total? Math.round(got/total*100):0;
+  $('score').textContent=pct+'%';
+  $('done').style.display='';
+  $('fill').style.width='100%';
+  let msg;
+  if(pct>=90) msg="Sharp. You know this cold.";
+  else if(pct>=70) msg="Solid — drill the misses and you're there.";
+  else if(pct>=50) msg="Getting there. Run the missed cards again.";
+  else msg="Worth another pass through this deck.";
+  $('doneMsg').textContent = total? msg + "  ("+got+" got, "+miss+" to review)" : "No cards rated yet.";
+  $('redoMiss').style.display = missedCards.length? '' : 'none';
+}
+
+$('redoMiss').onclick=()=>loadDeck(true);
+$('restart').onclick=()=>loadDeck(false);
+
+buildChips();
+loadDeck(false);
+</script>
